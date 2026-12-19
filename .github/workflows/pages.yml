@@ -1,0 +1,43 @@
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Build site for GitHub Pages
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          FORM_ENDPOINT: https://formsubmit.co/majoetechwave@gmail.com
+        run: |
+          OWNER_LC="${OWNER,,}"; REPO_LC="${REPO,,}"
+          if [ "$REPO_LC" = "$OWNER_LC.github.io" ]; then
+            export SITE_URL="https://$REPO_LC"; export BASE_PATH=""
+          else
+            export SITE_URL="https://$OWNER_LC.github.io/$REPO"; export BASE_PATH="/$REPO"
+          fi
+          python3 build.py
+          touch public/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4
